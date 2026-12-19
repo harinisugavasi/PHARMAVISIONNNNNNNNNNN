@@ -1,0 +1,83 @@
+{
+  "homeHello": "Hello, {userName}",
+  "@homeHello": {
+    "placeholders": {
+      "userName": {
+        "type": "String"
+      }
+    }
+  },
+  "homeToday": "Today, {date}",
+  "@homeToday": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "homeNoMedicines": "No medicines for this day",
+  "morning": "Morning",
+  "afternoon": "Afternoon",
+  "evening": "Evening",
+  "pills": "{count} PILL(S)",
+  "@pills": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "logout": "Logout",
+  "medicinesMyMedicines": "My Medicines",
+  "medicinesSearch": "Search medicines...",
+  "medicinesNoMedicines": "No medicines found",
+  "medicinesActive": "Active",
+  "medicinesExpiringSoon": "Expiring Soon",
+  "medicinesExpired": "Expired",
+  "medicineDetailTitle": "Medicine Details",
+  "medicineDetailDelete": "Delete",
+  "medicineDetailDeleteTitle": "Delete Medicine",
+  "medicineDetailDeleteContent": "Are you sure you want to delete this medicine? This action cannot be undone.",
+  "medicineDetailCancel": "Cancel",
+  "medicineDetailUsageSchedule": "Usage & Schedule",
+  "medicineDetailFrequency": "Frequency",
+  "medicineDetailFromDate": "From Date",
+  "medicineDetailToDate": "To Date",
+  "medicineDetailOngoing": "Ongoing",
+  "medicineDetailExpiryDate": "Expiry Date",
+  "medicineDetailDosages": "Dosages",
+  "medicineDetailMedicalInfo": "Medical Information",
+  "medicineDetailGenericName": "Generic Name",
+  "medicineDetailStrength": "Strength",
+  "medicineDetailGeneralUsage": "General Usage",
+  "medicineDetailPrescription": "Prescription",
+  "medicineDetailRequired": "Required",
+  "medicineDetailNotRequired": "Not Required",
+  "medicineDetailProductDetails": "Product Details",
+  "medicineDetailManufacturer": "Manufacturer",
+  "medicineDetailBatchNumber": "Batch Number",
+  "medicineDetailPackSize": "Pack Size",
+  "medicineDetailMRP": "MRP",
+  "na": "N/A",
+  "navHome": "Home",
+  "navAdd": "Add",
+  "navMedicines": "Medicines",
+  "addBrandName": "Brand Name",
+  "addGenericName": "Generic Name",
+  "addManufacturer": "Manufacturer",
+  "addMedicineForm": "Medicine Form",
+  "addFrequency": "Frequency",
+  "addFrom": "From",
+  "addTo": "To",
+  "addEndDate": "End Date",
+  "addExpiryDate": "Expiry Date",
+  "addStandardReminder": "Set as a standard Reminder",
+  "addMorning": "Morning",
+  "addAfternoon": "Afternoon",
+  "addEvening": "Evening",
+  "addSave": "Save",
+  "addMedicine": "Medicine",
+  "navScan": "Scan",
+  "navDetector": "Detector",
+  "navNotifications": "Notifications"
+}
