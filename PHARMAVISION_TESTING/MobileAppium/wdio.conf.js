@@ -73,6 +73,24 @@ exports.config = {
     });
   },
 
+  after(result) {
+    if (result !== 0 && !fs.existsSync(appiumCfg.PATHS.RESULTS_JSONL)) {
+      appendTestResult({
+        testId: "MOB-SETUP-ERR",
+        module: "Appium Session Setup",
+        scenario: "WebdriverIO Session Initialization",
+        device: appiumCfg.DEVICE_NAME,
+        androidVersion: appiumCfg.PLATFORM_VERSION,
+        expected: "Appium session initializes cleanly",
+        actual: `WDIO exited with non-zero result (${result}) before test execution`,
+        status: "Failed",
+        durationMs: 0,
+        errorDetails: "Session or hook failure before afterTest",
+        screenshotPath: ""
+      });
+    }
+  },
+
   async onComplete() {
     await generateExcelAndHtmlReports();
   }
