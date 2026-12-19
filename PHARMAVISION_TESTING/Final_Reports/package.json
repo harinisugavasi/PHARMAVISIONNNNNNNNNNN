@@ -1,0 +1,12 @@
+{
+  "name": "pharmavision-master-reports",
+  "version": "1.0.0",
+  "description": "Combines executed Web, Mobile, k6 Load, and Security outputs into PHARMAVISION_MASTER_TEST_REPORT.xlsx",
+  "private": true,
+  "scripts": {
+    "build:master": "node generateMasterReport.js"
+  },
+  "dependencies": {
+    "exceljs": "^4.4.0"
+  }
+}

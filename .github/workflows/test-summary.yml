@@ -1,0 +1,34 @@
+name: Master Test Summary
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  master-summary:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install Master Reporter dependencies
+        working-directory: PHARMAVISION_TESTING/Final_Reports
+        run: npm install
+
+      - name: Generate PHARMAVISION Master Excel Report
+        working-directory: PHARMAVISION_TESTING/Final_Reports
+        run: npm run build:master
+
+      - name: Upload Master Test Report
+        uses: actions/upload-artifact@v4
+        with:
+          name: pharmavision-master-report
+          path: PHARMAVISION_TESTING/Final_Reports/PHARMAVISION_MASTER_TEST_REPORT.xlsx
+          if-no-files-found: warn

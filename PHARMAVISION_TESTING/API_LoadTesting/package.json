@@ -1,0 +1,12 @@
+{
+  "name": "pharmavision-api-load-testing",
+  "version": "1.0.0",
+  "description": "k6 baseline load testing (100 VUs / 1m) and Excel/HTML reporting for PHARMAVISION",
+  "private": true,
+  "scripts": {
+    "parse": "node scripts/parseK6Summary.js"
+  },
+  "dependencies": {
+    "exceljs": "^4.4.0"
+  }
+}

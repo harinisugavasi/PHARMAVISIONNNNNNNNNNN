@@ -1,0 +1,12 @@
+{
+  "name": "pharmavision-security-audit",
+  "version": "1.0.0",
+  "description": "Static code, dependency, and configuration security audit for PHARMAVISION",
+  "private": true,
+  "scripts": {
+    "audit:run": "node scripts/runSecurityAudit.js"
+  },
+  "dependencies": {
+    "exceljs": "^4.4.0"
+  }
+}

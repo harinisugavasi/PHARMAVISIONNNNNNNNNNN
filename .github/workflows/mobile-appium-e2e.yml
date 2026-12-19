@@ -1,0 +1,101 @@
+name: Mobile Appium E2E
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "mobile/**"
+      - "PHARMAVISION_TESTING/MobileAppium/**"
+      - ".github/workflows/mobile-appium-e2e.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mobile-appium-e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: "stable"
+
+      - name: Prepare CI config stubs for gitignored secrets if absent
+        working-directory: mobile
+        run: |
+          if [ ! -f .env ]; then cp .env.example .env; fi
+          if [ ! -f lib/firebase_options.dart ]; then
+            cat << 'EOF' > lib/firebase_options.dart
+          import 'package:firebase_core/firebase_core.dart' show FirebaseOptions;
+          class DefaultFirebaseOptions {
+            static FirebaseOptions get currentPlatform => const FirebaseOptions(
+              apiKey: 'ci-dummy-api-key',
+              appId: '1:000000000000:android:ci',
+              messagingSenderId: '000000000000',
+              projectId: 'ci-dummy-project',
+            );
+          }
+          EOF
+          fi
+          if [ ! -f android/app/google-services.json ]; then
+            cat << 'EOF' > android/app/google-services.json
+          {
+            "project_info": { "project_number": "000000000000", "project_id": "ci-dummy-project" },
+            "client": [{
+              "client_info": { "mobilesdk_app_id": "1:000000000000:android:ci", "android_client_info": { "package_name": "com.pharmavision.app" } },
+              "api_key": [{ "current_key": "ci-dummy-api-key" }]
+            }],
+            "configuration_version": "1"
+          }
+          EOF
+          fi
+
+      - name: Build Flutter Debug APK
+        working-directory: mobile
+        run: |
+          flutter pub get
+          flutter build apk --debug
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install MobileAppium dependencies
+        working-directory: PHARMAVISION_TESTING/MobileAppium
+        run: npm install
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run Appium E2E Tests on Android Emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 29
+          profile: Nexus 6
+          arch: x86_64
+          script: bash PHARMAVISION_TESTING/MobileAppium/scripts/ci_run_tests.sh
+
+      - name: Upload Mobile Appium Reports & Logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-appium-reports
+          path: |
+            PHARMAVISION_TESTING/MobileAppium/reports/
+            PHARMAVISION_TESTING/MobileAppium/screenshots/
+            PHARMAVISION_TESTING/MobileAppium/logs/
+          if-no-files-found: warn

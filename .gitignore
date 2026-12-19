@@ -17,7 +17,12 @@ build/
 
 # Web / Node
 node_modules/
+**/node_modules/
 dist/
 dist-ssr/
 .vercel
 meds_images/
+
+# Testing runtime artifacts (keep scripts, configs, and workflows tracked)
+PHARMAVISION_TESTING/**/screenshots/*.png
+PHARMAVISION_TESTING/**/logs/*.log

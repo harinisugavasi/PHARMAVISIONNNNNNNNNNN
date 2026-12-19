@@ -1,0 +1,50 @@
+name: Security Review
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "web/**"
+      - "mobile/**"
+      - "PHARMAVISION_TESTING/SecurityAudit/**"
+      - ".github/workflows/security-review.yml"
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  security-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install SecurityAudit dependencies
+        working-directory: PHARMAVISION_TESTING/SecurityAudit
+        run: npm install
+
+      - name: Install web lockfile metadata for npm audit
+        working-directory: web
+        run: npm ci --ignore-scripts
+
+      - name: Run PHARMAVISION Security Audit
+        working-directory: PHARMAVISION_TESTING/SecurityAudit
+        env:
+          FAIL_ON_CRITICAL: "true"
+        run: npm run audit:run
+
+      - name: Upload Security Reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: security-audit-reports
+          path: PHARMAVISION_TESTING/SecurityAudit/reports/
+          if-no-files-found: warn

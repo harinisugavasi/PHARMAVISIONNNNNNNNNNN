@@ -1,0 +1,86 @@
+name: Web Selenium E2E
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "web/**"
+      - "PHARMAVISION_TESTING/WebE2E/**"
+      - ".github/workflows/web-e2e.yml"
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  web-e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install Web dependencies & build
+        working-directory: web
+        env:
+          VITE_FIREBASE_API_KEY: ${{ secrets.VITE_FIREBASE_API_KEY || 'ci-dummy-api-key' }}
+          VITE_FIREBASE_AUTH_DOMAIN: ${{ secrets.VITE_FIREBASE_AUTH_DOMAIN || 'ci-dummy.firebaseapp.com' }}
+          VITE_FIREBASE_PROJECT_ID: ${{ secrets.VITE_FIREBASE_PROJECT_ID || 'ci-dummy-project' }}
+          VITE_FIREBASE_STORAGE_BUCKET: ${{ secrets.VITE_FIREBASE_STORAGE_BUCKET || 'ci-dummy.appspot.com' }}
+          VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.VITE_FIREBASE_MESSAGING_SENDER_ID || '000000000000' }}
+          VITE_FIREBASE_APP_ID: ${{ secrets.VITE_FIREBASE_APP_ID || '1:000000000000:web:ci' }}
+        run: |
+          npm ci
+          npm run build
+
+      - name: Install WebE2E dependencies
+        working-directory: PHARMAVISION_TESTING/WebE2E
+        run: npm install
+
+      - name: Start Vite preview server in background
+        working-directory: web
+        run: |
+          npx vite preview --port 5173 --host 127.0.0.1 > /tmp/vite-preview.log 2>&1 &
+          for i in $(seq 1 15); do
+            if curl -sf http://127.0.0.1:5173/ >/dev/null; then
+              echo "Vite preview is ready"
+              break
+            fi
+            sleep 1
+          done
+          echo "TEST_BASE_URL=http://127.0.0.1:5173" >> "$GITHUB_ENV"
+
+      - name: Run Selenium Web E2E Tests with Excel & HTML Reporters
+        working-directory: PHARMAVISION_TESTING/WebE2E
+        env:
+          HEADLESS: "true"
+          BROWSER: "chrome"
+        run: npm run test:excel
+
+      - name: Publish summary to GitHub Step Summary
+        if: always()
+        run: |
+          if [ -f PHARMAVISION_TESTING/WebE2E/reports/web-e2e-results.json ]; then
+            node -e '
+              const fs = require("fs");
+              const r = JSON.parse(fs.readFileSync("PHARMAVISION_TESTING/WebE2E/reports/web-e2e-results.json", "utf8"));
+              const md = `## PHARMAVISION Web Selenium E2E\n- Total: ${r.total}\n- Passed: ${r.passed}\n- Failed: ${r.failed}\n- Pass Rate: ${r.passPct}%\n`;
+              fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, md);
+            '
+          fi
+
+      - name: Upload Web E2E Reports & Screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-e2e-reports
+          path: |
+            PHARMAVISION_TESTING/WebE2E/reports/
+            PHARMAVISION_TESTING/WebE2E/screenshots/
+          if-no-files-found: warn
