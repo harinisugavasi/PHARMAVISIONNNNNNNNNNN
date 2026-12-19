@@ -26,6 +26,17 @@ jobs:
         with:
           node-version: "20"
 
+      - name: Setup Chrome for Selenium
+        uses: browser-actions/setup-chrome@v1
+        id: setup-chrome
+        with:
+          chrome-version: stable
+
+      - name: Verify Chrome installation
+        run: |
+          echo "CHROME_BIN=${{ steps.setup-chrome.outputs.chrome-path }}" >> "$GITHUB_ENV"
+          "${{ steps.setup-chrome.outputs.chrome-path }}" --version || google-chrome --version
+
       - name: Install Web dependencies & build
         working-directory: web
         env:
@@ -83,4 +94,5 @@ jobs:
           path: |
             PHARMAVISION_TESTING/WebE2E/reports/
             PHARMAVISION_TESTING/WebE2E/screenshots/
+            PHARMAVISION_TESTING/WebE2E/logs/
           if-no-files-found: warn

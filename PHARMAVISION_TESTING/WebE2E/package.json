@@ -13,8 +13,5 @@
     "exceljs": "^4.4.0",
     "mocha": "^10.7.3",
     "selenium-webdriver": "^4.27.0"
-  },
-  "devDependencies": {
-    "chromedriver": "^131.0.0"
   }
 }
