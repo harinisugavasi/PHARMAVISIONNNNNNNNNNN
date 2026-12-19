@@ -27,31 +27,54 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Download latest artifacts from testing workflows
+      - name: Download artifacts for triggering commit from testing workflows
         env:
           GH_TOKEN: ${{ github.token }}
-          TARGET_BRANCH: ${{ github.ref_name }}
+          EVENT_NAME: ${{ github.event_name }}
+          WF_RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+          WF_RUN_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          DISPATCH_SHA: ${{ github.sha }}
+          DISPATCH_BRANCH: ${{ github.ref_name }}
         run: |
+          if [ "$EVENT_NAME" = "workflow_run" ] && [ -n "$WF_RUN_SHA" ]; then
+            TARGET_SHA="$WF_RUN_SHA"
+            TARGET_BRANCH="$WF_RUN_BRANCH"
+          else
+            TARGET_SHA="$DISPATCH_SHA"
+            TARGET_BRANCH="$DISPATCH_BRANCH"
+          fi
+
+          echo "REPORT_COMMIT_SHA=$TARGET_SHA" >> "$GITHUB_ENV"
+          echo "REPORT_BRANCH=$TARGET_BRANCH" >> "$GITHUB_ENV"
+          echo "Collecting artifacts for commit $TARGET_SHA on branch $TARGET_BRANCH"
+
           mkdir -p PHARMAVISION_TESTING/Final_Reports/collected_artifacts
-          download_latest_artifact() {
+          download_commit_artifact() {
             local wf_file="$1"
             local artifact_name="$2"
             local out_dir="PHARMAVISION_TESTING/Final_Reports/collected_artifacts/${artifact_name}"
             mkdir -p "$out_dir"
             local run_id
-            run_id=$(gh run list --workflow "$wf_file" --branch "$TARGET_BRANCH" --limit 1 --json databaseId --jq '.[0].databaseId // empty' || true)
+            run_id=$(gh run list \
+              --workflow "$wf_file" \
+              --branch "$TARGET_BRANCH" \
+              --commit "$TARGET_SHA" \
+              --status completed \
+              --limit 1 \
+              --json databaseId \
+              --jq '.[0].databaseId // empty' || true)
             if [ -n "$run_id" ]; then
-              echo "Downloading $artifact_name from $wf_file (run $run_id)..."
+              echo "Downloading $artifact_name from $wf_file (run $run_id, commit $TARGET_SHA)..."
               gh run download "$run_id" --name "$artifact_name" --dir "$out_dir" || echo "Artifact $artifact_name unavailable in run $run_id"
             else
-              echo "No completed run found for $wf_file on $TARGET_BRANCH"
+              echo "No completed run found for $wf_file at commit $TARGET_SHA on $TARGET_BRANCH (leaving NOT EXECUTED)"
             fi
           }
 
-          download_latest_artifact "web-e2e.yml" "web-e2e-reports"
-          download_latest_artifact "mobile-appium-e2e.yml" "mobile-appium-reports"
-          download_latest_artifact "api-load-testing.yml" "api-load-test-reports"
-          download_latest_artifact "security-review.yml" "security-audit-reports"
+          download_commit_artifact "web-e2e.yml" "web-e2e-reports"
+          download_commit_artifact "mobile-appium-e2e.yml" "mobile-appium-reports"
+          download_commit_artifact "api-load-testing.yml" "api-load-test-reports"
+          download_commit_artifact "security-review.yml" "security-audit-reports"
 
       - name: Install Master Reporter dependencies
         working-directory: PHARMAVISION_TESTING/Final_Reports

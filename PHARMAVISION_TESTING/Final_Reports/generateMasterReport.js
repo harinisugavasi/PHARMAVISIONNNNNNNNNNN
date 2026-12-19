@@ -5,9 +5,36 @@ const ExcelJS = require("exceljs");
 const TESTING_ROOT = path.resolve(__dirname, "..");
 const ARTIFACTS_DIR = path.join(__dirname, "collected_artifacts");
 
+function findFileRecursively(dir, targetFileName) {
+  if (!fs.existsSync(dir)) return null;
+  const entries = fs.readdirSync(dir, { withFileTypes: true });
+  for (const entry of entries) {
+    if (entry.name === "node_modules") continue;
+    const fullPath = path.join(dir, entry.name);
+    if (entry.isFile() && entry.name === targetFileName) {
+      return fullPath;
+    }
+    if (entry.isDirectory()) {
+      const found = findFileRecursively(fullPath, targetFileName);
+      if (found) return found;
+    }
+  }
+  return null;
+}
+
 function resolveReportFile(artifactSubdir, relPathInTesting) {
-  const fromArtifact = path.join(ARTIFACTS_DIR, artifactSubdir, path.basename(relPathInTesting));
-  if (fs.existsSync(fromArtifact)) return fromArtifact;
+  const fileName = path.basename(relPathInTesting);
+  const artifactRoot = path.join(ARTIFACTS_DIR, artifactSubdir);
+  const directCandidate = path.join(artifactRoot, fileName);
+  if (fs.existsSync(directCandidate)) return directCandidate;
+
+  const nestedReportsCandidate = path.join(artifactRoot, "reports", fileName);
+  if (fs.existsSync(nestedReportsCandidate)) return nestedReportsCandidate;
+
+  // Safe recursive lookup strictly scoped to this module's artifact directory
+  const recursiveCandidate = findFileRecursively(artifactRoot, fileName);
+  if (recursiveCandidate) return recursiveCandidate;
+
   const fromLocal = path.join(TESTING_ROOT, relPathInTesting);
   if (fs.existsSync(fromLocal)) return fromLocal;
   return null;
@@ -101,8 +128,8 @@ async function main() {
   const masterHtml = path.join(__dirname, "PHARMAVISION_MASTER_TEST_REPORT.html");
   const executedAt = new Date().toISOString();
   const runId = process.env.GITHUB_RUN_ID || "local";
-  const commitSha = process.env.GITHUB_SHA || "local";
-  const refName = process.env.GITHUB_REF_NAME || "fix/ci-testing-repair";
+  const commitSha = process.env.REPORT_COMMIT_SHA || process.env.GITHUB_SHA || "local";
+  const refName = process.env.REPORT_BRANCH || process.env.GITHUB_REF_NAME || "fix/ci-testing-repair";
 
   const wb = new ExcelJS.Workbook();
   wb.creator = "PHARMAVISION Master Reporter";
