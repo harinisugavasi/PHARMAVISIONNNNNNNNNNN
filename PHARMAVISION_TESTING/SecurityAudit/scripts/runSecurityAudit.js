@@ -3,7 +3,7 @@ const path = require("path");
 const { execSync } = require("child_process");
 const ExcelJS = require("exceljs");
 
-const REPO_ROOT = path.resolve(__dirname, "..", "..");
+const REPO_ROOT = path.resolve(__dirname, "..", "..", "..");
 const WEB_DIR = path.join(REPO_ROOT, "web");
 const MOBILE_DIR = path.join(REPO_ROOT, "mobile");
 const REPORTS_DIR = path.resolve(__dirname, "..", "reports");

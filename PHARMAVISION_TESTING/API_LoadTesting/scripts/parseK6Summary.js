@@ -60,7 +60,19 @@ async function main() {
   const p95Ms = Number(getMetricValue(metrics.http_req_duration, "p(95)", 0).toFixed(2));
   const failRate = getMetricValue(metrics.http_req_failed, "rate", 0);
   const failPct = Number((failRate * 100).toFixed(2));
-  const checkRate = getMetricValue(metrics.checks, "rate", 0);
+  const checksObj = metrics.checks || {};
+  const checkPasses = Number(checksObj.passes ?? checksObj.values?.passes ?? 0);
+  const checkFails = Number(checksObj.fails ?? checksObj.values?.fails ?? 0);
+  const checkRate =
+    checksObj.rate !== undefined
+      ? Number(checksObj.rate)
+      : checksObj.values?.rate !== undefined
+      ? Number(checksObj.values.rate)
+      : checksObj.value !== undefined
+      ? Number(checksObj.value)
+      : checkPasses + checkFails > 0
+      ? checkPasses / (checkPasses + checkFails)
+      : 0;
   const checkPct = Number((checkRate * 100).toFixed(2));
 
   const endpoints = {

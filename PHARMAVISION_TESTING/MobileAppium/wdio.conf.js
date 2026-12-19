@@ -35,6 +35,9 @@ exports.config = {
   connectionRetryCount: 2,
   framework: "mocha",
   reporters: ["spec"],
+  autoCompileOpts: {
+    autoCompile: false
+  },
   mochaOpts: {
     ui: "bdd",
     timeout: 60000
