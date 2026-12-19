@@ -1,10 +1,19 @@
 name: Master Test Summary
 
 on:
+  workflow_run:
+    workflows:
+      - "Web Selenium E2E"
+      - "Mobile Appium E2E"
+      - "API Load Testing (k6)"
+      - "Security Review"
+    types:
+      - completed
   workflow_dispatch:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   master-summary:
@@ -18,17 +27,46 @@ jobs:
         with:
           node-version: "20"
 
+      - name: Download latest artifacts from testing workflows
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET_BRANCH: ${{ github.ref_name }}
+        run: |
+          mkdir -p PHARMAVISION_TESTING/Final_Reports/collected_artifacts
+          download_latest_artifact() {
+            local wf_file="$1"
+            local artifact_name="$2"
+            local out_dir="PHARMAVISION_TESTING/Final_Reports/collected_artifacts/${artifact_name}"
+            mkdir -p "$out_dir"
+            local run_id
+            run_id=$(gh run list --workflow "$wf_file" --branch "$TARGET_BRANCH" --limit 1 --json databaseId --jq '.[0].databaseId // empty' || true)
+            if [ -n "$run_id" ]; then
+              echo "Downloading $artifact_name from $wf_file (run $run_id)..."
+              gh run download "$run_id" --name "$artifact_name" --dir "$out_dir" || echo "Artifact $artifact_name unavailable in run $run_id"
+            else
+              echo "No completed run found for $wf_file on $TARGET_BRANCH"
+            fi
+          }
+
+          download_latest_artifact "web-e2e.yml" "web-e2e-reports"
+          download_latest_artifact "mobile-appium-e2e.yml" "mobile-appium-reports"
+          download_latest_artifact "api-load-testing.yml" "api-load-test-reports"
+          download_latest_artifact "security-review.yml" "security-audit-reports"
+
       - name: Install Master Reporter dependencies
         working-directory: PHARMAVISION_TESTING/Final_Reports
         run: npm install
 
-      - name: Generate PHARMAVISION Master Excel Report
+      - name: Generate PHARMAVISION Master Excel & HTML Reports
         working-directory: PHARMAVISION_TESTING/Final_Reports
         run: npm run build:master
 
-      - name: Upload Master Test Report
+      - name: Upload Master Test Reports
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: pharmavision-master-report
-          path: PHARMAVISION_TESTING/Final_Reports/PHARMAVISION_MASTER_TEST_REPORT.xlsx
+          path: |
+            PHARMAVISION_TESTING/Final_Reports/PHARMAVISION_MASTER_TEST_REPORT.xlsx
+            PHARMAVISION_TESTING/Final_Reports/PHARMAVISION_MASTER_TEST_REPORT.html
           if-no-files-found: warn
