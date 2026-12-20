@@ -60,16 +60,52 @@ async function main() {
   const p95Ms = Number(getMetricValue(metrics.http_req_duration, "p(95)", 0).toFixed(2));
   const failRate = getMetricValue(metrics.http_req_failed, "rate", 0);
   const failPct = Number((failRate * 100).toFixed(2));
-  const checkRate = getMetricValue(metrics.checks, "rate", 0);
+  const checksObj = metrics.checks || {};
+  const checkPasses = Number(checksObj.passes ?? checksObj.values?.passes ?? 0);
+  const checkFails = Number(checksObj.fails ?? checksObj.values?.fails ?? 0);
+  const checkRate =
+    checksObj.rate !== undefined
+      ? Number(checksObj.rate)
+      : checksObj.values?.rate !== undefined
+      ? Number(checksObj.values.rate)
+      : checksObj.value !== undefined
+      ? Number(checksObj.value)
+      : checkPasses + checkFails > 0
+      ? checkPasses / (checkPasses + checkFails)
+      : 0;
   const checkPct = Number((checkRate * 100).toFixed(2));
 
-  const failedThreshold = failRate < 0.05;
-  const latencyThreshold = p95Ms < 1500;
+  const endpoints = {
+    "GET /api/extract": {
+      avgMs: Number(getMetricValue(metrics.extract_get_duration, "avg", 0).toFixed(2)),
+      p95Ms: Number(getMetricValue(metrics.extract_get_duration, "p(95)", 0).toFixed(2)),
+      maxMs: Number(getMetricValue(metrics.extract_get_duration, "max", 0).toFixed(2))
+    },
+    "GET /api/tts": {
+      avgMs: Number(getMetricValue(metrics.tts_get_duration, "avg", 0).toFixed(2)),
+      p95Ms: Number(getMetricValue(metrics.tts_get_duration, "p(95)", 0).toFixed(2)),
+      maxMs: Number(getMetricValue(metrics.tts_get_duration, "max", 0).toFixed(2))
+    },
+    "POST /api/extract": {
+      avgMs: Number(getMetricValue(metrics.extract_post_duration, "avg", 0).toFixed(2)),
+      p95Ms: Number(getMetricValue(metrics.extract_post_duration, "p(95)", 0).toFixed(2)),
+      maxMs: Number(getMetricValue(metrics.extract_post_duration, "max", 0).toFixed(2))
+    }
+  };
+  const authRejectionCount = Math.round(getMetricValue(metrics.auth_rejections, "count", 0));
+  const serverErrorCount = Math.round(getMetricValue(metrics.server_errors, "count", 0));
+
+  const failedThreshold = failRate < Number(process.env.K6_MAX_FAIL_RATE || 0.05);
+  const latencyThreshold = p95Ms < Number(process.env.K6_P95_MS || 1500);
 
   const parsedSummary = {
     vus: Number(process.env.K6_VUS || 100),
     duration: process.env.K6_DURATION || "1m",
     targetUrl: process.env.TARGET_URL || "http://127.0.0.1:5173",
+    testedEndpoints: Object.keys(endpoints),
+    endpoints,
+    authRejectionCount,
+    serverErrorCount,
     rps,
     totalRequests,
     avgMs,
@@ -115,6 +151,11 @@ async function main() {
   s2.addRow(["http_reqs (rate)", rps, "Requests per second"]);
   s2.addRow(["iterations", Math.round(getMetricValue(metrics.iterations, "count", 0)), "Total VU iterations"]);
   s2.addRow(["vus_max", Math.round(getMetricValue(metrics.vus_max, "max", parsedSummary.vus)), "Peak virtual users"]);
+  s2.addRow(["auth_rejections (401)", authRejectionCount, "Expected unauthenticated POST /api/extract rejections"]);
+  s2.addRow(["server_errors (5xx)", serverErrorCount, "Unexpected HTTP 5xx responses"]);
+  Object.entries(endpoints).forEach(([ep, epStats]) => {
+    s2.addRow([ep, `avg=${epStats.avgMs}ms`, `p95=${epStats.p95Ms}ms, max=${epStats.maxMs}ms`]);
+  });
   autoFit(s2);
 
   // 3. Response Time Analysis

@@ -35,6 +35,9 @@ exports.config = {
   connectionRetryCount: 2,
   framework: "mocha",
   reporters: ["spec"],
+  autoCompileOpts: {
+    autoCompile: false
+  },
   mochaOpts: {
     ui: "bdd",
     timeout: 60000
@@ -73,7 +76,43 @@ exports.config = {
     });
   },
 
-  async onComplete() {
+  after(result) {
+    if (result !== 0 && !fs.existsSync(appiumCfg.PATHS.RESULTS_JSONL)) {
+      appendTestResult({
+        testId: "MOB-SETUP-ERR",
+        module: "Appium Session Setup",
+        scenario: "WebdriverIO Session Initialization",
+        device: appiumCfg.DEVICE_NAME,
+        androidVersion: appiumCfg.PLATFORM_VERSION,
+        expected: "Appium session initializes cleanly",
+        actual: `WDIO exited with non-zero result (${result}) before test execution`,
+        status: "Failed",
+        durationMs: 0,
+        errorDetails: "Session or hook failure before afterTest",
+        screenshotPath: ""
+      });
+    }
+  },
+
+  async onComplete(exitCode) {
+    const hasResults =
+      fs.existsSync(appiumCfg.PATHS.RESULTS_JSONL) &&
+      fs.readFileSync(appiumCfg.PATHS.RESULTS_JSONL, "utf8").trim().length > 0;
+    if (exitCode !== 0 && !hasResults) {
+      appendTestResult({
+        testId: "MOB-RUNNER-ERR",
+        module: "Appium / WDIO Runner",
+        scenario: "WDIO Worker Initialization",
+        device: appiumCfg.DEVICE_NAME,
+        androidVersion: appiumCfg.PLATFORM_VERSION,
+        expected: "WDIO workers load specs and execute Appium tests",
+        actual: `WDIO exited with code ${exitCode} before any test executed`,
+        status: "Failed",
+        durationMs: 0,
+        errorDetails: "WDIO worker failed before Mocha test execution",
+        screenshotPath: ""
+      });
+    }
     await generateExcelAndHtmlReports();
   }
 };

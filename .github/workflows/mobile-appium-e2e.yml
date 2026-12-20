@@ -7,6 +7,8 @@ on:
       - "mobile/**"
       - "PHARMAVISION_TESTING/MobileAppium/**"
       - ".github/workflows/mobile-appium-e2e.yml"
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -65,6 +67,8 @@ jobs:
         run: |
           flutter pub get
           flutter build apk --debug
+          test -f build/app/outputs/flutter-apk/app-debug.apk
+          ls -lh build/app/outputs/flutter-apk/app-debug.apk
 
       - name: Setup Node.js
         uses: actions/setup-node@v4

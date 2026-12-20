@@ -26,3 +26,4 @@ meds_images/
 # Testing runtime artifacts (keep scripts, configs, and workflows tracked)
 PHARMAVISION_TESTING/**/screenshots/*.png
 PHARMAVISION_TESTING/**/logs/*.log
+PHARMAVISION_TESTING/Final_Reports/collected_artifacts/

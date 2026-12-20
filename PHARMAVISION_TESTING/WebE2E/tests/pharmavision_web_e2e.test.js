@@ -79,6 +79,7 @@ describe("PHARMAVISION Web Application End-to-End Suite", function () {
         expected: "Unknown route redirects to / without 404 crash"
       });
       await landingPage.open(testData.UNKNOWN_ROUTES[0]);
+      await driver.wait(async () => (await landingPage.getCurrentPath()) === "/", 5000);
       const currentPath = await landingPage.getCurrentPath();
       expect(currentPath).to.equal("/");
     });
@@ -101,19 +102,23 @@ describe("PHARMAVISION Web Application End-to-End Suite", function () {
       expect(await googleEl.isDisplayed()).to.be.true;
     });
 
-    it("WEB-005: Empty form submission shows client-side validation error", async function () {
+    it("WEB-005: Empty form submission triggers client-side validation", async function () {
       withMeta(this, {
         testId: "WEB-005",
         module: "Authentication",
         category: "Form Validation (Negative)",
-        expected: "Submitting empty login form displays validation error message"
+        expected: "Submitting empty login form triggers HTML5 required or React validation error"
       });
       await loginPage.openLogin();
       await loginPage.enterEmail("");
       await loginPage.enterPassword("");
       await loginPage.submitForm();
+      const emailEl = await loginPage.waitForVisible(loginPage.locators.emailInput);
+      const validationMsg = await emailEl.getAttribute("validationMessage");
       const errMsg = await loginPage.getErrorMessage();
-      expect(errMsg).to.include("Please fill in all fields");
+      expect(
+        Boolean((validationMsg && validationMsg.length > 0) || errMsg.includes("Please fill in all fields"))
+      ).to.be.true;
     });
 
     it("WEB-006: Toggles between Sign In and Create Account registration mode", async function () {

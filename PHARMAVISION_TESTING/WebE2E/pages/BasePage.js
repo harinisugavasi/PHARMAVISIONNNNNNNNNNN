@@ -6,6 +6,9 @@ const config = require("../selenium.config");
 
 async function createDriver() {
   const options = new chrome.Options();
+  if (process.env.CHROME_BIN) {
+    options.setChromeBinaryPath(process.env.CHROME_BIN);
+  }
   if (config.HEADLESS) {
     options.addArguments("--headless=new");
   }
@@ -13,20 +16,39 @@ async function createDriver() {
     "--no-sandbox",
     "--disable-dev-shm-usage",
     "--disable-gpu",
+    "--disable-software-rasterizer",
     "--window-size=1440,900"
   );
 
-  const driver = await new Builder()
-    .forBrowser(config.BROWSER)
-    .setChromeOptions(options)
-    .build();
+  try {
+    const driver = await new Builder()
+      .forBrowser(config.BROWSER)
+      .setChromeOptions(options)
+      .build();
 
-  await driver.manage().setTimeouts({
-    pageLoad: config.TIMEOUTS.PAGE_LOAD,
-    script: config.TIMEOUTS.SCRIPT
-  });
+    await driver.manage().setTimeouts({
+      pageLoad: config.TIMEOUTS.PAGE_LOAD,
+      script: config.TIMEOUTS.SCRIPT
+    });
 
-  return driver;
+    return driver;
+  } catch (err) {
+    const diag = [
+      `[WebE2E] Browser initialization failed`,
+      `Browser: ${config.BROWSER} | Headless: ${config.HEADLESS} | BASE_URL: ${config.BASE_URL}`,
+      `CHROME_BIN: ${process.env.CHROME_BIN || "default"}`,
+      `Error: ${err.message}`,
+      err.stack || ""
+    ].join("\n");
+    console.error(diag);
+    try {
+      fs.mkdirSync(config.PATHS.LOGS_DIR, { recursive: true });
+      fs.writeFileSync(path.join(config.PATHS.LOGS_DIR, "browser-init-error.log"), diag, "utf8");
+    } catch {
+      // Ignore log write failure
+    }
+    throw err;
+  }
 }
 
 async function captureFailureScreenshot(driver, testId) {

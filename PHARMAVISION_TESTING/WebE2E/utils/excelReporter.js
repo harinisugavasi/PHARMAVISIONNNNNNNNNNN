@@ -5,8 +5,14 @@ const ExcelJS = require("exceljs");
 const config = require("../selenium.config");
 const { generateHtmlReport } = require("./htmlReportGenerator");
 
-const { EVENT_RUN_BEGIN, EVENT_RUN_END, EVENT_TEST_PASS, EVENT_TEST_FAIL, EVENT_TEST_PENDING } =
-  Mocha.Runner.constants;
+const {
+  EVENT_RUN_BEGIN,
+  EVENT_RUN_END,
+  EVENT_TEST_PASS,
+  EVENT_TEST_FAIL,
+  EVENT_TEST_PENDING,
+  EVENT_HOOK_FAIL
+} = Mocha.Runner.constants;
 
 function styleHeaderRow(row, fillHex = "1E3A8A") {
   row.font = { bold: true, color: { argb: "FFFFFFFF" }, size: 11 };
@@ -47,6 +53,25 @@ class PharmaVisionExcelReporter extends Mocha.reporters.Base {
 
     runner.on(EVENT_TEST_PENDING, (test) => {
       this.recordTest(test, "Skipped", null);
+    });
+
+    runner.on(EVENT_HOOK_FAIL, (hook, err) => {
+      console.error(`[ExcelReporter] Hook failure in "${hook.title}":`, err && err.message ? err.message : err);
+      this.recordTest(
+        {
+          title: hook.title || "Suite Hook Failure",
+          parent: hook.parent,
+          duration: typeof hook.duration === "number" ? hook.duration : 0,
+          meta: {
+            testId: `HOOK-${String(this.counter + 1).padStart(3, "0")}`,
+            module: "Setup / Teardown Hook",
+            category: "Test Lifecycle",
+            expected: "Hook completes without exception"
+          }
+        },
+        "Failed",
+        err
+      );
     });
 
     runner.once(EVENT_RUN_END, async () => {

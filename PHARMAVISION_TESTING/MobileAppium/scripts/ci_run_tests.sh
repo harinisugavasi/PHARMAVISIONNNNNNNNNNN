@@ -23,6 +23,15 @@ else
 fi
 
 mkdir -p logs reports screenshots
+
+if ! npx appium driver list --installed 2>&1 | grep -qi "uiautomator2"; then
+  echo "Installing Appium UiAutomator2 driver..."
+  npx appium driver install uiautomator2 >> logs/appium.log 2>&1 || true
+fi
+
+echo "Connected Android devices:"
+adb devices
+
 npx appium --log-level warn > logs/appium.log 2>&1 &
 APPIUM_PID=$!
 trap 'kill ${APPIUM_PID} 2>/dev/null || true' EXIT

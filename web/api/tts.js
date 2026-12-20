@@ -1,6 +1,35 @@
+const DEFAULT_ALLOWED_ORIGINS = [
+  "https://thegit-69-pharma-vision.vercel.app",
+  "http://localhost:5173",
+  "http://127.0.0.1:5173",
+  "http://localhost:4173",
+  "http://127.0.0.1:4173"
+];
+
+function isAllowedOrigin(origin, hostHeader) {
+  if (!origin) return true;
+  const configured = (process.env.ALLOWED_ORIGINS || "")
+    .split(",")
+    .map((o) => o.trim())
+    .filter(Boolean);
+  if (new Set([...DEFAULT_ALLOWED_ORIGINS, ...configured]).has(origin)) return true;
+  if (hostHeader) {
+    try {
+      return new URL(origin).host === hostHeader;
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
 export default async function handler(req, res) {
-  res.setHeader("Access-Control-Allow-Credentials", true);
-  res.setHeader("Access-Control-Allow-Origin", "*");
+  const origin = req.headers?.origin;
+  const host = req.headers?.host;
+  if (origin && isAllowedOrigin(origin, host)) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+    res.setHeader("Vary", "Origin");
+  }
   res.setHeader("Access-Control-Allow-Methods", "GET,OPTIONS");
   res.setHeader(
     "Access-Control-Allow-Headers",
