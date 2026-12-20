@@ -4,6 +4,7 @@ const DEFAULT_APK = path.resolve(
   __dirname,
   "..",
   "..",
+  "..",
   "mobile",
   "build",
   "app",
