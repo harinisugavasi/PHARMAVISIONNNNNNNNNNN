@@ -79,6 +79,7 @@ describe("PHARMAVISION Web Application End-to-End Suite", function () {
         expected: "Unknown route redirects to / without 404 crash"
       });
       await landingPage.open(testData.UNKNOWN_ROUTES[0]);
+      await driver.wait(async () => (await landingPage.getCurrentPath()) === "/", 5000);
       const currentPath = await landingPage.getCurrentPath();
       expect(currentPath).to.equal("/");
     });
