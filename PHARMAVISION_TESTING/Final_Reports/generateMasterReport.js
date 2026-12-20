@@ -52,8 +52,12 @@ function readJsonIfExists(p) {
 function readMobileResults(p) {
   if (!p || !fs.existsSync(p)) return null;
   try {
-    const lines = fs
-      .readFileSync(p, "utf8")
+    const raw = fs.readFileSync(p, "utf8");
+    if (p.endsWith(".json")) {
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed.results) && parsed.results.length ? parsed.results : null;
+    }
+    const lines = raw
       .split(/\r?\n/)
       .filter(Boolean)
       .map((l) => JSON.parse(l));
@@ -91,7 +95,9 @@ function computeSuiteStatus(total, passed, failed, hasData, blocked = false) {
 
 async function main() {
   const webPath = resolveReportFile("web-e2e-reports", "WebE2E/reports/web-e2e-results.json");
-  const mobPath = resolveReportFile("mobile-appium-reports", "MobileAppium/reports/.wdio-results.jsonl");
+  const mobPath =
+    resolveReportFile("mobile-appium-reports", "MobileAppium/reports/mobile-e2e-results.json") ||
+    resolveReportFile("mobile-appium-reports", "MobileAppium/reports/.wdio-results.jsonl");
   const k6Path = resolveReportFile("api-load-test-reports", "API_LoadTesting/reports/load-test-parsed.json");
   const secPath = resolveReportFile("security-audit-reports", "SecurityAudit/reports/security-findings.json");
 

@@ -185,10 +185,14 @@ async function generateExcelAndHtmlReports(explicitResults = null) {
   await wb.xlsx.writeFile(appiumCfg.PATHS.EXCEL_REPORT);
   console.log(`[MobileExcelReporter] Saved: ${appiumCfg.PATHS.EXCEL_REPORT}`);
 
-  generateMobileHtmlReport(
-    { total, passed, failed, skipped, passPct, totalDurationMs, results },
-    appiumCfg.PATHS.HTML_REPORT
+  const summaryPayload = { total, passed, failed, skipped, passPct, totalDurationMs, results };
+  fs.writeFileSync(
+    path.join(appiumCfg.PATHS.REPORTS_DIR, "mobile-e2e-results.json"),
+    JSON.stringify(summaryPayload, null, 2),
+    "utf8"
   );
+
+  generateMobileHtmlReport(summaryPayload, appiumCfg.PATHS.HTML_REPORT);
 }
 
 module.exports = {
