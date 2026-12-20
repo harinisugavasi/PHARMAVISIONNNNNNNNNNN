@@ -56,6 +56,25 @@ export async function verifyFirebaseIdToken(token) {
   return payload;
 }
 
+const RATE_LIMIT_WINDOW_MS = 60 * 1000;
+const RATE_LIMIT_MAX_REQUESTS = Number(process.env.EXTRACT_RATE_LIMIT_MAX || 30);
+const rateLimitStore = new Map();
+
+function checkRateLimit(key) {
+  const now = Date.now();
+  const entry = rateLimitStore.get(key);
+  if (!entry || now - entry.windowStart >= RATE_LIMIT_WINDOW_MS) {
+    rateLimitStore.set(key, { count: 1, windowStart: now });
+    return { allowed: true, retryAfterSec: 0 };
+  }
+  if (entry.count >= RATE_LIMIT_MAX_REQUESTS) {
+    const retryAfterSec = Math.max(1, Math.ceil((RATE_LIMIT_WINDOW_MS - (now - entry.windowStart)) / 1000));
+    return { allowed: false, retryAfterSec };
+  }
+  entry.count += 1;
+  return { allowed: true, retryAfterSec: 0 };
+}
+
 export const MAX_IMAGE_BYTES = 4 * 1024 * 1024; // 4 MB (safely below Vercel's 4.5 MB limit)
 export const DEFAULT_FREE_GEMINI_MODELS = ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite"];
 export const DEFAULT_PAID_GEMINI_MODEL = "gemini-3.1-flash-lite";
@@ -506,14 +525,30 @@ export function createExtractHandler(options = {}) {
       });
     }
 
+    let tokenPayload;
     try {
-      await verifyToken(bearerMatch[1].trim());
+      tokenPayload = await verifyToken(bearerMatch[1].trim());
     } catch (authErr) {
       console.warn("[Vercel API] Token verification failed:", authErr.message);
       return res.status(401).json({
         error: "Session expired or invalid. Please sign in again.",
         code: "unauthorized",
         retryable: false
+      });
+    }
+
+    const clientKey =
+      tokenPayload?.sub ||
+      String(req.headers?.["x-forwarded-for"] || req.socket?.remoteAddress || "anonymous")
+        .split(",")[0]
+        .trim();
+    const rateStatus = checkRateLimit(clientKey);
+    if (!rateStatus.allowed) {
+      res.setHeader("Retry-After", String(rateStatus.retryAfterSec));
+      return res.status(429).json({
+        error: "Rate limit exceeded. Please wait before scanning again.",
+        code: "rate_limited",
+        retryable: true
       });
     }
 
